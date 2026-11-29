@@ -5,6 +5,9 @@
   # No compilers here: xcodebuild must use Apple's clang, not one from Nix.
   home.packages = with pkgs; [
     tmux git gh go nodejs_22 aria2 xcodes cocoapods
+    # buken-app gate (ADR-0058 rule 1, ADR-0069): Maestro drives the iOS
+    # Simulator and needs a JDK; the repo asserts both by name and version.
+    maestro jdk21_headless
     neovim ripgrep fd fzf bat
     btop
     # Apple's /usr/bin/python3 is 3.9; mason's sqlfluff needs >= 3.10.
