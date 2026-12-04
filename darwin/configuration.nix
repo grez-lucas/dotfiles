@@ -11,4 +11,15 @@
 
   # Writes /etc/zshenv, so Nix's paths reach every zsh, "ssh mac <cmd>" included.
   programs.zsh.enable = true;
+  # The release user has no home-manager profile (Q15 a). The gate asserts
+  # these by name and exact version (mobile/tool/gate-tool-pins.txt,
+  # maestro-check.sh); they are system-wide so the runner's jobs find them at
+  # /run/current-system/sw/bin. Same nixpkgs as home.nix, so the versions are
+  # the development user's.
+  environment.systemPackages = with pkgs; [
+    git
+    python3
+    maestro
+    jdk21_headless
+  ];
 }
