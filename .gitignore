@@ -9,3 +9,7 @@
 *.bak
 !*.bak/
 *.log
+
+# Herdr writes runtime sockets, locks, logs, and session state alongside config.toml.
+.config/herdr/*
+!.config/herdr/config.toml

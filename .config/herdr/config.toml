@@ -1,0 +1,103 @@
+# herdr configuration
+# Ported from ~/.config/tmux/tmux.conf and ~/.config/kitty/kitty.conf
+# Managed in ~/dotfiles/.config/herdr/config.toml (stowed to ~/.config/herdr/config.toml)
+
+onboarding = false
+
+[theme]
+# Inherit ANSI palette from Kitty (Everforest dark medium), with explicit UI surfaces
+# matching kitty/colors/everforest.conf and tmux.conf.
+name = "terminal"
+auto_switch = false
+
+[theme.custom]
+panel_bg = "#2D353B"
+sidebar_bg = "#343F44"
+active_row_bg = "#475258"
+selection_bg = "#475258"
+accent = "#A7C080"
+text = "#D3C6AA"
+red = "#E67E80"
+green = "#A7C080"
+
+[terminal]
+# Matches tmux default-shell
+default_shell = "/bin/zsh"
+# Matches tmux -c "#{pane_current_path}"
+new_cwd = "follow"
+# Kitty graphics protocol support for outer Kitty terminal
+kitty_graphics = true
+
+[keys]
+# Matches tmux: set -g prefix C-Space
+prefix = "ctrl+space"
+
+# Matches tmux: bind r source-file ... (moves resize_mode to prefix+shift+r)
+reload_config = "prefix+r"
+resize_mode = "prefix+shift+r"
+
+# Matches tmux default detach (prefix+d) while keeping herdr's prefix+q
+detach = ["prefix+d", "prefix+q"]
+
+# Matches tmux: bind -n M-H previous-window / bind -n M-L next-window
+# Also keeps prefix+p / prefix+n
+previous_tab = ["alt+shift+h", "prefix+p"]
+next_tab = ["alt+shift+l", "prefix+n"]
+
+# Matches tmux: bind \ split-window -h / bind - split-window -v
+split_vertical = "prefix+\\"
+split_horizontal = "prefix+minus"
+
+# Matches tmux: bind h/j/k/l resize-pane -L/-D/-U/-R 5
+resize_pane_left = "prefix+h"
+resize_pane_down = "prefix+j"
+resize_pane_up = "prefix+k"
+resize_pane_right = "prefix+l"
+
+# Pane focus moved to prefix+arrows so prefix+h/j/k/l stay on resize
+# and ctrl+h/j/k/l remain free for Neovim
+focus_pane_left = "prefix+left"
+focus_pane_down = "prefix+down"
+focus_pane_up = "prefix+up"
+focus_pane_right = "prefix+right"
+
+# Matches tmux: bind -r m resize-pane -Z
+zoom = "prefix+m"
+
+# Quick agent cycling for multi-agent workflows
+next_agent = "prefix+a"
+previous_agent = "prefix+shift+a"
+
+[ui]
+# Matches tmux: set-option -g status-position top
+tab_bar_position = "top"
+# Matches tmux: set -g mouse on
+mouse_capture = true
+# Matches tmux-yank clipboard behavior
+copy_on_select = true
+# Everforest accent
+accent = "#A7C080"
+# Surface blocked/needs-input agents at the top of the sidebar
+agent_panel_sort = "priority"
+# Show agent labels on split pane borders
+show_agent_labels_on_pane_borders = true
+
+# Matches tmux status-right clock + zoom indicator
+tab_bar_right = [
+  { type = "zoom" },
+  { type = "datetime", format = "%H:%M" },
+]
+tab_bar_right_separator = " | "
+
+[ui.toast]
+# Visual feedback for background agent state changes (matches kitty visual-only preference)
+delivery = "herdr"
+delay_seconds = 1
+
+[ui.sound]
+# Matches kitty: enable_audio_bell no ("Visual feedback is enough here.")
+enabled = false
+
+[session]
+# Replaces tmux-assistant-resurrect: resume AI agent sessions on restore
+resume_agents_on_restore = true
