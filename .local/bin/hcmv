@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# hcmv - move an agent running in a herdr tab into herdr-core (hc), in place.
+#
+#   hcmv <tab>    run it from any OTHER tab; <tab> is the herdr tab label
+#                 (e.g. mac-mini) or a pane id (e.g. w1:pA)
+#   hcmv          list the tabs whose agent can be moved
+#
+# Reads the agent's conversation id from herdr while the agent is still
+# running (herdr forgets it once the agent exits), quits the agent with
+# /exit, resumes the same conversation in a kept hc terminal named after the
+# tab, and types `hc attach <name>` into that same tab. Shows the
+# conversation's title and asks first (HCMV_YES=1 skips the question).
+# Supports claude and agy. Moves only idle agents.
+set -euo pipefail
+
+die() { printf 'hcmv: %s\n' "$*" >&2; exit 1; }
+
+command -v herdr >/dev/null || die "herdr not found"
+command -v hc >/dev/null || die "hc not found"
+command -v jq >/dev/null || die "jq not found"
+
+panes_json() { herdr agent list | jq -c '.result.agents'; }
+tabs_json() { herdr tab list | jq -c '.result.tabs'; }
+spaces_json() { herdr workspace list | jq -c '.result.workspaces'; }
+
+if [[ $# -eq 0 ]]; then
+  tabs=$(tabs_json)
+  panes_json | jq -r --argjson tabs "$tabs" '
+    .[] | . as $a
+    | ($tabs[] | select(.tab_id == $a.tab_id) | .label) as $label
+    | [$label, $a.pane_id, $a.agent, $a.agent_status, ($a.agent_session.value // "-")]
+    | @tsv' | column -t -N TAB,PANE,AGENT,STATUS,CONVERSATION
+  exit 0
+fi
+
+target=$1
+
+# Resolve the target to a pane id: a pane id as given, else a tab label,
+# preferring the caller's workspace when the label exists in several.
+if [[ $target =~ ^w[0-9]+:p[0-9A-Za-z]+$ ]]; then
+  pane=$target
+else
+  matches=$(tabs_json | jq -r --arg l "$target" '.[] | select(.label == $l) | .tab_id')
+  [[ -n $matches ]] || die "no tab labelled '$target' (run hcmv with no arguments to list them)"
+  if [[ $(wc -l <<<"$matches") -gt 1 ]]; then
+    matches=$(grep -E "^${HERDR_WORKSPACE_ID:-none}:" <<<"$matches" || true)
+    [[ $(wc -l <<<"$matches") -eq 1 && -n $matches ]] \
+      || die "several tabs are labelled '$target'; pass the pane id instead"
+  fi
+  tab=$matches
+  pane=$(panes_json | jq -r --arg t "$tab" '[.[] | select(.tab_id == $t)] | if length == 1 then .[0].pane_id else empty end')
+  [[ -n $pane ]] || die "tab '$target' has no agent pane, or more than one"
+fi
+
+info=$(herdr agent get "$pane" 2>/dev/null | jq -c '.result.agent // empty') \
+  || die "pane $pane is not running an agent"
+[[ -n $info ]] || die "pane $pane is not running an agent"
+
+agent=$(jq -r '.agent' <<<"$info")
+status=$(jq -r '.agent_status' <<<"$info")
+conversation=$(jq -r '.agent_session.value // empty' <<<"$info")
+cwd=$(jq -r '.foreground_cwd // .cwd' <<<"$info")
+tab=$(jq -r '.tab_id' <<<"$info")
+space=$(jq -r '.workspace_id' <<<"$info")
+tab_label=$(tabs_json | jq -r --arg t "$tab" '.[] | select(.tab_id == $t) | .label')
+space_label=$(spaces_json | jq -r --arg w "$space" '.[] | select(.workspace_id == $w) | .label')
+
+case $agent in
+  claude) resume=(claude --resume "$conversation") ;;
+  agy) resume=(agy --conversation "$conversation") ;;
+  *) die "pane $pane runs '$agent'; hcmv moves claude and agy only" ;;
+esac
+
+[[ $status == idle || $status == "done" ]] \
+  || die "the $agent in '$tab_label' is $status; move it once it is idle"
+[[ -n $conversation ]] \
+  || die "the $agent in '$tab_label' has no conversation id yet (no prompt sent); nothing to resume"
+[[ $pane != "${HERDR_PANE_ID:-}" ]] \
+  || die "run hcmv from another tab: this tab is the one being moved"
+
+# hc names: 1-32 of a-z 0-9 - _
+name=$(tr '[:upper:]' '[:lower:]' <<<"$tab_label" | sed -E 's/[^a-z0-9_-]+/-/g; s/^-+//; s/-+$//' | cut -c1-32)
+[[ -n $name ]] || die "cannot derive an hc name from tab label '$tab_label'"
+if hc get "$name" >/dev/null 2>&1; then
+  die "an hc terminal named '$name' already exists (hc ls --all; hc rm $name if it is finished)"
+fi
+
+# The conversation's title, so a wrong id is caught before anything quits.
+# agy sometimes reports a transient id that is not a saved conversation;
+# resuming it would open the wrong thing, so it must be in agy's list.
+case $agent in
+  claude) title=$(jq -r '.terminal_title_stripped // empty' <<<"$info") ;;
+  agy)
+    title=$(agy conversations list 2>/dev/null \
+      | awk -v id="$conversation" '$1 == id { for (i = 7; i <= NF; i++) printf "%s%s", $i, (i < NF ? " " : ""); exit }')
+    [[ -n $title ]] \
+      || die "agy reports conversation $conversation, which is not in 'agy conversations list'; try again in a moment"
+    ;;
+esac
+
+printf 'Moving %s in %s/%s (%s) to hc terminal "%s"\n' "$agent" "$space_label" "$tab_label" "$pane" "$name"
+printf '  conversation %s "%s"\n  cwd %s\n' "$conversation" "${title:-?}" "$cwd"
+if [[ ${HCMV_YES:-} != 1 ]]; then
+  read -r -p 'Quit it there and resume it in hc? [y/N] ' answer
+  [[ $answer == [yY] ]] || die "nothing changed"
+fi
+
+# Quit the agent and wait for the tab to fall back to its shell.
+herdr pane send-text "$pane" '/exit'
+sleep 0.5
+herdr pane send-keys "$pane" enter
+for _ in $(seq 1 60); do
+  herdr agent get "$pane" 2>/dev/null | jq -e '.result.agent.agent' >/dev/null 2>&1 || break
+  sleep 0.5
+done
+if herdr agent get "$pane" 2>/dev/null | jq -e '.result.agent.agent' >/dev/null 2>&1; then
+  die "the $agent in '$tab_label' did not exit within 30s; nothing was started in hc"
+fi
+
+hc run --bg --keep --name "$name" --cwd "$cwd" \
+  --label "space=$space_label" --label "tab=$tab_label" \
+  -- "${resume[@]}" >/dev/null
+
+herdr pane send-text "$pane" "hc attach $name"
+herdr pane send-keys "$pane" enter
+
+printf 'Done: "%s" now runs in hc and tab %s is attached to it (ctrl+\\ detaches).\n' "$name" "$tab_label"
