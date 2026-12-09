@@ -2,6 +2,11 @@
 {
   home.stateVersion = "25.05";
 
+  # Copy apps (Herdr.app) into ~/Applications/Home Manager Apps instead of
+  # linking them into the store: Spotlight and Launchpad skip symlinked apps.
+  targets.darwin.linkApps.enable = false;
+  targets.darwin.copyApps.enable = true;
+
   # No compilers here: xcodebuild must use Apple's clang, not one from Nix.
   home.packages = with pkgs; [
     tmux git gh go nodejs_22 aria2 xcodes cocoapods
