@@ -16,6 +16,9 @@
   # maestro-check.sh); they are system-wide so the runner's jobs find them at
   # /run/current-system/sw/bin. Same nixpkgs as home.nix, so the versions are
   # the development user's.
+  # The terminal font in .config/herdr-app/settings.json, as on Linux.
+  fonts.packages = [ pkgs.nerd-fonts.jetbrains-mono ];
+
   environment.systemPackages = with pkgs; [
     git
     python3

@@ -12,6 +12,9 @@
     btop
     # Apple's /usr/bin/python3 is 3.9; mason's sqlfluff needs >= 3.10.
     python3
+    # Herdr app (Herdr.app, herdr-app) and its terminal backend (hc). Built
+    # from source, so it never updates itself: versions move with nixpkgs.
+    herdr-desktop herdr-core
   ];
 
   # Same rule as on Linux: the installed Go is the only one that runs.
@@ -44,6 +47,16 @@
   # and names the theme with color_theme = "everforest-dark-medium".
   xdg.configFile."btop/themes".source =
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.config/btop/themes";
+
+  # Shared with Linux, file by file: the app writes generated guides, state and
+  # a socket beside these in ~/.config/herdr-app. Outside the store, because
+  # the app rewrites settings.json itself (zoom, Settings choices).
+  xdg.configFile."herdr-app/keys.json".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.config/herdr-app/keys.json";
+  xdg.configFile."herdr-app/settings.json".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.config/herdr-app/settings.json";
+  xdg.configFile."herdr-app/themes/everforest.json".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.config/herdr-app/themes/everforest.json";
 
   # Everforest ensō wallpaper, applied on every GUI login. NSWorkspace through
   # JXA instead of System Events, so no Automation permission is needed.
