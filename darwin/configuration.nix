@@ -29,5 +29,9 @@
     python3
     maestro
     jdk21_headless
+    # #463 fact 2 route B: Node for the release user's `npm ci` and Metro.
+    # nodejs_22 is 22.23.5 in this flake.lock, the root .node-version pin
+    # (nodejs-slim-22.23.5 + its npm 10.9.9 in the dev user's profile).
+    nodejs_22
   ];
 }
