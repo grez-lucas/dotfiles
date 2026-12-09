@@ -54,12 +54,13 @@
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.config/btop/themes";
 
   # Shared with Linux, file by file: the app writes generated guides, state and
-  # a socket beside these in ~/.config/herdr-app. Outside the store, because
-  # the app rewrites settings.json itself (zoom, Settings choices).
+  # a socket beside these in ~/.config/herdr-app. Only keys and the theme:
+  # the app rewrites settings.json (zoom per display, and older versions drop
+  # keys they don't know), so that stays a local file on each machine, set to
+  # theme "everforest", font "JetBrainsMono Nerd Font", sounds off and
+  # telemetry false.
   xdg.configFile."herdr-app/keys.json".source =
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.config/herdr-app/keys.json";
-  xdg.configFile."herdr-app/settings.json".source =
-    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.config/herdr-app/settings.json";
   xdg.configFile."herdr-app/themes/everforest.json".source =
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dotfiles/.config/herdr-app/themes/everforest.json";
 
