@@ -8,6 +8,11 @@
   system.primaryUser = "luken";
   system.stateVersion = 6;
   users.users.luken.home = "/Users/luken";
+  # The Herdr app on the phone, over Cloudflare Mesh (WARP to WARP). The
+  # laptop's key stays in ~/.ssh/authorized_keys; sshd reads both.
+  users.users.luken.openssh.authorizedKeys.keys = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOllImdUPwhiUqd8W+bCLTLN6BupxWGKGzgWtB58Jn9w herdr-mobile"
+  ];
 
   # Writes /etc/zshenv, so Nix's paths reach every zsh, "ssh mac <cmd>" included.
   programs.zsh.enable = true;
