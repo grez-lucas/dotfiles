@@ -33,5 +33,10 @@
     # nodejs_22 is 22.23.5 in this flake.lock, the root .node-version pin
     # (nodejs-slim-22.23.5 + its npm 10.9.9 in the dev user's profile).
     nodejs_22
+    # #464 TestFlight build: `pod install` as the release user
+    # (ios_build_assert_mac requires pod on the runner PATH). The repo
+    # pins no CocoaPods version; this flake.lock gives the same 1.17.0
+    # the dev user's home-manager profile has.
+    cocoapods
   ];
 }
