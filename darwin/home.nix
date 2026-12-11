@@ -15,6 +15,8 @@
     maestro jdk21_headless
     neovim ripgrep fd fzf bat
     btop
+    # Bitwarden CLI for the owner's signing backups (buken-app #464).
+    bitwarden-cli
     # Apple's /usr/bin/python3 is 3.9; mason's sqlfluff needs >= 3.10.
     python3
     # Herdr app (Herdr.app, herdr-app) and its terminal backend (hc). Built
